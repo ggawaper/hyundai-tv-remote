@@ -198,3 +198,4 @@ main{touch-action:manipulation}
 }
 body:not(.full) #numbers,body:not(.full) #functions{display:none}
 
+output{pointer-events:none}
