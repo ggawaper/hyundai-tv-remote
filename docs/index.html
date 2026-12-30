@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111518"><meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="180.png">
+<link rel="icon" href="192.png"><link rel="stylesheet" href="style.css">
+<title>ТВ Пульт</title></head>
+<body><main>
+<header><button id="device"><i></i><span>Hyundai<small id="status">Подключить ТВ</small></span>⌄</button>
+<button id="keyboard" aria-label="Клавиатура" data-icon="keyboard"></button></header>
+<nav><button id="smart" aria-pressed="true">Smart</button><button id="full" aria-pressed="false">Полный</button></nav>
+<section id="apps"></section>
+<div id="pad">
+<button data-key="UP" aria-label="Вверх"></button><button data-key="LEFT" aria-label="Влево"></button>
+<button data-key="ENTER">OK</button><button data-key="RIGHT" aria-label="Вправо"></button><button data-key="DOWN" aria-label="Вниз"></button>
+</div>
+<section class="row"><button data-key="BACK" aria-label="Назад"></button><button data-key="HOME" aria-label="Домой"></button><button data-key="MUTE" aria-label="Без звука"></button></section>
+<section class="row volume"><button data-key="VOLUME_DOWN" aria-label="Тише">−</button><button data-key="PLAY_PAUSE" aria-label="Пауза или воспроизведение"></button><button data-key="VOLUME_UP" aria-label="Громче">+</button></section>
+<section class="row extra"><button data-key="REWIND" aria-label="Перемотка назад"></button><button data-key="PLAY" aria-label="Пуск"></button><button data-key="PAUSE" aria-label="Пауза"></button><button data-key="STOP" aria-label="Стоп"></button><button data-key="FASTFORWARD" aria-label="Перемотка вперёд"></button></section>
+<button id="library" class="extra">Все приложения</button>
+</main>
+<dialog id="settings"><button class="close" aria-label="Закрыть">×</button><h2>Подключение</h2>
+<p id="guide"></p><form id="connect"><input id="address" required autocomplete="off" aria-label="Адрес или код с ТВ"><button class="primary" id="go">Подключить</button></form>
+<p id="notice"></p><button id="demo">Демо без телевизора</button><button id="forget" hidden>Забыть телевизор</button></dialog>
+<dialog id="picker"><button class="close" aria-label="Закрыть">×</button><h2 id="heading">Приложения</h2><div id="list"></div></dialog>
+<dialog id="typing"><button class="close" aria-label="Закрыть">×</button><h2>Клавиатура</h2>
+<p>Текст заменяет содержимое активного поля на ТВ. Ввод паролей недоступен.</p>
+<form id="send"><input type="text" id="entry" autocomplete="off" maxlength="4000" placeholder="Текст для ТВ" enterkeyhint="send"><button class="primary">Готово</button></form></dialog>
+<output hidden></output><script src="app.js"></script></body></html>

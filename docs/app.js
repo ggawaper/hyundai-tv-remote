@@ -1,0 +1,176 @@
+'use strict';
+const $=s=>document.querySelector(s);
+const icons={
+ keyboard:'M2 5h20v14H2z M6 9h.1 M10 9h.1 M14 9h.1 M18 9h.1 M6 12h.1 M10 12h.1 M14 12h.1 M18 12h.1 M8 15h8',
+ UP:'M6 15l6-6 6 6',DOWN:'M6 9l6 6 6-6',LEFT:'M15 6l-6 6 6 6',RIGHT:'M9 6l6 6-6 6',
+ HOME:'M3 10l9-8 9 8v11h-6v-7H9v7H3z',BACK:'M9 4L3 10l6 6M3 10h12q6 0 6 6v3',
+ MUTE:'M3 9h4l5-5v16l-5-5H3z M16 10l5 5m0-5-5 5',
+ PLAY_PAUSE:'M4 5l9 7-9 7z M16 6v12m4-12v12',PLAY:'M6 4l13 8-13 8z',PAUSE:'M8 5v14m8-14v14',
+ STOP:'M5 5h14v14H5z',REWIND:'M21 5l-9 7 9 7zM12 5l-9 7 9 7z',FASTFORWARD:'M3 5l9 7-9 7zM12 5l9 7-9 7z'
+};
+for(const b of document.querySelectorAll('[data-key],[data-icon]')){
+ const d=icons[b.dataset.key||b.dataset.icon];
+ if(d)b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>';
+}
+const local=location.protocol==='http:' && location.port==='8787';
+const settings=$('#settings'),address=$('#address'),picker=$('#picker'),typing=$('#typing'),entry=$('#entry');
+let token=localStorage.token||'',demo=false,apps=[],slots=[],field=0,online=false,timer,stop=()=>{};
+function toast(message){
+ const box=$('output'),parent=$('dialog[open]')||document.body;
+ parent.append(box);box.textContent=message;box.hidden=false;
+ clearTimeout(timer);timer=setTimeout(()=>box.hidden=true,2600);
+}
+function state(ok){
+ online=ok;document.body.classList.toggle('online',ok);
+ $('#status').textContent=demo?'Демо':ok?'Подключено · Wi-Fi':token?'Нет связи':'Подключить ТВ';
+ $('#forget').hidden=!token;
+}
+function setup(){
+ $('#guide').textContent=local?'Откройте «ТВ Пульт · Приёмник» на ТВ и введите код с экрана.':'Подключитесь к одной сети Wi-Fi с ТВ. Откройте «ТВ Пульт · Приёмник» версии 0.7 или новее на телевизоре, включите Wi-Fi пульт и введите адрес с экрана.';
+ $('#notice').textContent=local?'В Safari добавьте эту страницу на экран «Домой». При первом запуске с иконки может понадобиться код.':'Откроется локальная страница ТВ по HTTP. Используйте только доверенную домашнюю сеть.';
+ address.placeholder=local?'8 цифр с ТВ':'192.168.0.…';
+ address.inputMode=local?'numeric':'decimal';
+ address.value=local?'':localStorage.tv||'';
+ $('#go').textContent=local?'Подключить':'Открыть пульт';
+ settings.showModal();
+}
+async function request(op,data={}){
+ if(demo && op!=='pair'){
+  if(op==='apps')return {apps:['YouTube','Кинопоиск','VK Видео','Wink','Смотрим','Иви'].map(title=>({id:title,title}))};
+  if(op==='focus')return {field:1};
+  toast('Демо · '+(data.key||data.id||data.text||'Готово'));return {};
+ }
+ const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),4300);
+ try{
+  const res=await fetch('/api',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json','X-Remote-Token':op==='pair'?'':token},body:JSON.stringify({op,...data})});
+  const result=await res.json();
+  if(result.auth && op!=='pair'){forget();throw Error('Введите новый код с ТВ')}
+  if(!result.ok)throw Error(result.error||'Ошибка ТВ');
+  return result;
+ }catch(e){
+  if(e instanceof TypeError || e.name==='AbortError'){state(false);stop();throw Error('Нет связи с ТВ. Проверьте Wi-Fi')}
+  throw e;
+ }finally{clearTimeout(timeout)}
+}
+function forget(){
+ delete localStorage.token;token='';demo=false;apps=[];slots=[];field=0;state(false);render();
+ picker.close();typing.close();setup();
+}
+function report(e){toast(e.message)}
+async function loadApps(){
+ apps=(await request('apps')).apps;
+ const saved=demo?null:localStorage.slots;
+ slots=saved?JSON.parse(saved):apps.slice(0,4).map(a=>a.id);
+ render();state(true);
+}
+$('#connect').onsubmit=async e=>{
+ e.preventDefault();
+ if(!local){
+  const ip=address.value.trim().replace(/^http:\/\//,'').replace(/(:8787)?\/?$/,'');
+  if(!/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)||!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)||ip.split('.').some(s=>+s>255||String(+s)!==s))return toast('Введите локальный IPv4-адрес телевизора');
+  localStorage.tv=ip;location.assign('http://'+ip+':8787/');return;
+ }
+ try{
+  if(!/^\d{8}$/.test(address.value))return toast('Нужно 8 цифр');
+  token=(await request('pair',{pin:address.value})).token;
+  localStorage.token=token;demo=false;await loadApps();settings.close();
+ }catch(e){report(e)}
+};
+$('#device').onclick=setup;$('#forget').onclick=forget;
+$('#demo').onclick=()=>{demo=true;settings.close();loadApps().catch(report)};
+for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close();
+function mode(full){
+ document.body.classList.toggle('full',full);
+ $('#smart').setAttribute('aria-pressed',!full);$('#full').setAttribute('aria-pressed',full);
+ $('meta[name=theme-color]').content=full?'#f1f1f7':'#111518';window.scrollTo(0,0);
+}
+$('#smart').onclick=()=>mode(false);$('#full').onclick=()=>mode(true);
+function hold(b,tap,long,repeat=false){
+ b.oncontextmenu=e=>e.preventDefault();
+ b.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  stop();b.setPointerCapture(e.pointerId);b.classList.add('down');
+  let held=false,active=true;
+  const tick=async()=>{held=true;await long();if(active&&repeat)id=setTimeout(tick,105)};
+  let id=setTimeout(tick,repeat?360:550);
+  stop=()=>{active=false;clearTimeout(id);b.classList.remove('down');stop=()=>{}};
+  b.onpointerup=()=>{if(!active)return;stop();if(!held&&!repeat)tap()};
+  b.onpointercancel=b.onlostpointercapture=stop;
+  if(repeat)tap();
+ };
+ b.onclick=e=>{if(e.detail===0)tap()};
+}
+window.addEventListener('blur',()=>stop());
+document.addEventListener('visibilitychange',()=>stop());
+function command(op,data){
+ if(!demo&&!token){setup();return}
+ return request(op,data).then(()=>state(true)).catch(report);
+}
+for(const b of document.querySelectorAll('[data-key]')){
+ const key=b.dataset.key,press=()=>command('key',{key});
+ if(/^(UP|DOWN|LEFT|RIGHT|VOLUME_UP|VOLUME_DOWN|REWIND|FASTFORWARD)$/.test(key))hold(b,press,press,true);
+ else b.onclick=press;
+}
+function render(){
+ $('#apps').replaceChildren();
+ for(let i=0;i<4;i++){
+  const app=apps.find(a=>a.id===slots[i]),b=document.createElement('button');
+  b.textContent=app?app.title:'＋';b.className=app?'':'empty';
+  b.title=app?app.title+' · удерживайте для замены':'Выбрать приложение';
+  hold(b,()=>app?command('launch',{id:app.id}):choose(i),()=>choose(i));
+  $('#apps').append(b);
+ }
+}
+async function choose(i){
+ if(!demo&&!token)return setup();
+ try{await loadApps()}catch(e){return report(e)}
+ $('#heading').textContent=i==null?'Приложения':'Ярлык '+(i+1);
+ $('#list').replaceChildren();
+ for(const a of i==null?apps:[{id:null,title:'Убрать ярлык'},...apps]){
+  const b=document.createElement('button');b.textContent=a.title;
+  b.onclick=()=>{
+   picker.close();
+   if(i==null)return command('launch',{id:a.id});
+   slots[i]=a.id;if(!demo)localStorage.slots=JSON.stringify(slots);render();
+  };$('#list').append(b);
+ }
+ picker.showModal();
+}
+$('#library').onclick=()=>choose(null);
+let pending,queue=Promise.resolve(),edited=false;
+function pushText(){
+ clearTimeout(pending);
+ const data={field,text:entry.value};
+ queue=queue.catch(()=>{}).then(()=>request('text',data));
+ queue.catch(report);return queue;
+}
+entry.oninput=e=>{edited=true;clearTimeout(pending);if(!e.isComposing)pending=setTimeout(pushText,100)};
+$('#send').onsubmit=async e=>{
+ e.preventDefault();const target=field;
+ try{if(edited)await pushText();await request('submit',{field:target});typing.close()}catch(e){report(e)}
+};
+function openKeyboard(){
+ if(!demo&&!token)return setup();
+ if(!field&&!demo)return toast('Выберите поле ввода на телевизоре');
+ if(demo)field=1;
+ typing.showModal();entry.focus();
+}
+$('#keyboard').onclick=openKeyboard;
+async function poll(){
+ if(!document.hidden&&token&&!demo&&!settings.open){
+  try{
+   const result=await request('focus');
+   if(!online)await loadApps();
+   if(field!==result.field){
+    clearTimeout(pending);typing.close();field=result.field;entry.value='';edited=false;
+    $('#keyboard').classList.toggle('ready',!!field);
+    if(field&&!picker.open)openKeyboard();
+   }
+  }catch(e){if(online)report(e)}
+ }
+ setTimeout(poll,online?950:3000);
+}
+render();state(false);
+if(!local||!token)setup();else loadApps().catch(report);
+setTimeout(poll,1200);
+if(isSecureContext&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
