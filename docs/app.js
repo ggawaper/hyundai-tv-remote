@@ -116,6 +116,10 @@ function render(){
  for(let i=0;i<4;i++){
   const app=apps.find(a=>a.id===slots[i]),b=document.createElement('button');
   b.textContent=app?app.title:'＋';b.className=app?'':'empty';
+  if(app){
+   b.dataset.initial=Array.from(app.title.trim())[0]||'•';
+   b.setAttribute('aria-label',app.title);
+  }
   b.title=app?app.title+' · удерживайте для замены':'Выбрать приложение';
   hold(b,()=>app?command('launch',{id:app.id}):choose(i),()=>choose(i));
   $('#apps').append(b);
