@@ -1,6 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const icons={
+ POWER:'M12 2v10 M6.5 5.5a9 9 0 1 0 11 0',
  keyboard:'M2 5h20v14H2z M6 9h.1 M10 9h.1 M14 9h.1 M18 9h.1 M6 12h.1 M10 12h.1 M14 12h.1 M18 12h.1 M8 15h8',
  UP:'M6 15l6-6 6 6',DOWN:'M6 9l6 6 6-6',LEFT:'M15 6l-6 6 6 6',RIGHT:'M9 6l6 6-6 6',
  HOME:'M3 10l9-8 9 8v11h-6v-7H9v7H3z',BACK:'M9 4L3 10l6 6M3 10h12q6 0 6 6v3',
@@ -82,7 +83,7 @@ for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dial
 function mode(full){
  document.body.classList.toggle('full',full);
  $('#smart').setAttribute('aria-pressed',!full);$('#full').setAttribute('aria-pressed',full);
- $('meta[name=theme-color]').content=full?'#f1f1f7':'#111518';window.scrollTo(0,0);
+ window.scrollTo(0,0);
 }
 $('#smart').onclick=()=>mode(false);$('#full').onclick=()=>mode(true);
 function hold(b,tap,long,repeat=false){
@@ -102,13 +103,46 @@ function hold(b,tap,long,repeat=false){
 }
 window.addEventListener('blur',()=>stop());
 document.addEventListener('visibilitychange',()=>stop());
+const compact=matchMedia('(max-width:679px), (max-height:499px)');
+function layout(){
+ const keys=$('#keys');
+ if(keys.open)keys.close();
+ (compact.matches?keys:$('main')).append($('#numbers'),$('#functions'));
+}
+layout();compact.addEventListener('change',layout);
+$('#more').onclick=()=>$('#keys').showModal();
+const pairing=$('#pairing');
+let pairTimer;
+async function extended(action){
+ clearTimeout(pairTimer);
+ $('#pairStart').hidden=true;
+ try{
+  const {phase,problem}=await request('extended',{action,code:$('#pairCode').value.trim().toUpperCase()});
+  if(!pairing.open)return;
+  if(phase==='ready'){pairing.close();toast('Подключено. Нажмите нужную кнопку ещё раз');return}
+  const retry=phase==='idle'||phase==='failed';
+  $('#pairStart').hidden=!retry;
+  $('#pairForm').hidden=phase!=='code';
+  $('#pairInfo').textContent=retry?(problem||'Один раз подключите приёмник к службе Android TV для дополнительных кнопок.'):phase==='code'?'Введите шесть символов с экрана телевизора.':'Подключение к Android TV…';
+  if(!retry)pairTimer=setTimeout(()=>extended('status'),1000);
+ }catch(e){$('#pairStart').hidden=false;report(e)}
+}
+$('#pairStart').onclick=()=>extended('start');
+$('#pairForm').onsubmit=e=>{e.preventDefault();extended('code')};
+pairing.onclose=()=>{clearTimeout(pairTimer);$('#pairCode').value='';request('extended',{action:'cancel'}).catch(()=>{})};
 function command(op,data){
  if(!demo&&!token){setup();return}
- return request(op,data).then(()=>state(true)).catch(report);
+ return request(op,data).then(result=>{
+  state(true);
+  if(result.needsPair&&!pairing.open){
+   stop();$('#pairForm').hidden=true;$('#pairStart').hidden=true;
+   pairing.showModal();extended('status');
+  }
+ }).catch(report);
 }
 for(const b of document.querySelectorAll('[data-key]')){
  const key=b.dataset.key,press=()=>command('key',{key});
- if(/^(UP|DOWN|LEFT|RIGHT|VOLUME_UP|VOLUME_DOWN|REWIND|FASTFORWARD)$/.test(key))hold(b,press,press,true);
+ if(/^(UP|DOWN|LEFT|RIGHT|VOLUME_UP|VOLUME_DOWN|CHANNEL_UP|CHANNEL_DOWN|DELETE|REWIND|FASTFORWARD)$/.test(key))hold(b,press,press,true);
  else b.onclick=press;
 }
 function render(){
@@ -168,7 +202,7 @@ async function poll(){
    if(field!==result.field){
     clearTimeout(pending);typing.close();field=result.field;entry.value='';edited=false;
     $('#keyboard').classList.toggle('ready',!!field);
-    if(field&&!picker.open)openKeyboard();
+    if(field&&!document.querySelector('dialog[open]'))openKeyboard();
    }
   }catch(e){if(online)report(e)}
  }
