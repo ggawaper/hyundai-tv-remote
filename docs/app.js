@@ -160,16 +160,56 @@ for(const b of document.querySelectorAll('[data-key]')){
  if(/^(UP|DOWN|LEFT|RIGHT|VOLUME_UP|VOLUME_DOWN|CHANNEL_UP|CHANNEL_DOWN|DELETE|REWIND|FASTFORWARD)$/.test(key))hold(b,press,press,true);
  else b.onclick=press;
 }
+const brands=[["youtube music|youtube.tv.music|youtube.music|youtubemusic","32131E","FF8893"],["youtube","C60818","FFFFFF"],["netflix","100E12","FF4956"],["кинопоиск|kinopoisk","FF702D","201109"],["vk видео|vkvideo|vk.video|вконтакте|vk video","0064D8","FFFFFF"],["rutube|рутуб","192231","FFFFFF"],["ivi|иви","B70850","FFFFFF"],["wink","FF894A","231405"],["okko","5820AA","FFFFFF"],["premium.start|start.ru|ru.start|старт","C6193A","FFFFFF"],["spotify","1ED760","092311"],["twitch","6C30C6","FFFFFF"],["prime video|amazon.avod","0F2639","61D5FF"],["disney","173B83","FFFFFF"],["yandex.music|яндекс музыка|яндекс.музыка","FFDD45","191204"],["yandex.browser|яндекс браузер","FFF1EB","B71900"],["tcl.browser|browsehere","116357","FFFFFF"],["odinbrowser|hi browser","234A98","FFFFFF"],["google play|android.vending","E5F6F1","02584D"],["settings|настройки","394451","FFFFFF"],["telegram","106491","FFFFFF"],["кион|kion","31223B","EBB4FF"],["смотрим|smotrim","174A96","FFFFFF"]];
+function autoColors(app){
+ const name=(app.id+' '+app.title).toLowerCase();
+ for(const [aliases,bg,fg] of brands)
+  if(aliases.split('|').some(a=>name.includes(a)))return ['#'+bg,'#'+fg];
+ const palette=["A9E9DA","FBBD9F","CEC0FA","A9D4FF","F4CCDA","F6DE91","A2DFEF","C7EBAC"];
+ const index=new TextEncoder().encode(app.id).reduce((a,b)=>(a*31+b)%palette.length,0);
+ return ['#'+palette[index],'#17202D'];
+}
+function appColors(app){
+ const pair=localStorage.getItem('colors.'+app.id);
+ return pair&&/^#[a-f0-9]{6},#[a-f0-9]{6}$/i.test(pair)?pair.split(','):autoColors(app);
+}
+function paintShortcut(button,pair){
+ button.style.backgroundColor=pair[0];button.style.color=pair[1];
+}
+function editColors(app){
+ $('#colors').hidden=!app;
+ if(!app)return;
+ let automatic=false;
+ const fill=$('#fill'),ink=$('#ink');
+ const luminance=hex=>hex.slice(1).match(/../g).reduce((sum,v,i)=>{
+  const c=parseInt(v,16)/255;
+  return sum+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+ },.05);
+ function preview(){
+  paintShortcut($('#sample'),[fill.value,ink.value]);
+  const ratio=luminance(fill.value)/luminance(ink.value);
+  $('#contrast').hidden=Math.max(ratio,1/ratio)>=4.5;
+ }
+ $('#sample').textContent=app.title;
+ [fill.value,ink.value]=appColors(app);preview();
+ fill.oninput=ink.oninput=()=>{automatic=false;preview()};
+ $('#resetColors').onclick=()=>{automatic=true;[fill.value,ink.value]=autoColors(app);preview()};
+ $('#saveColors').onclick=()=>{
+  if(automatic)localStorage.removeItem('colors.'+app.id);
+  else localStorage.setItem('colors.'+app.id,[fill.value,ink.value].join(','));
+  picker.close();render();
+ };
+}
 function render(){
  $('#apps').replaceChildren();
  for(let i=0;i<4;i++){
   const app=apps.find(a=>a.id===slots[i]),b=document.createElement('button');
   b.textContent=app?app.title:'＋';b.className=app?'':'empty';
   if(app){
-   b.dataset.initial=Array.from(app.title.trim())[0]||'•';
+   paintShortcut(b,appColors(app));
    b.setAttribute('aria-label',app.title);
   }
-  b.title=app?app.title+' · удерживайте для замены':'Выбрать приложение';
+  b.title=app?app.title+' · удерживайте для настройки цветов и замены':'Выбрать приложение';
   hold(b,()=>app?command('launch',{id:app.id}):choose(i),()=>choose(i));
   $('#apps').append(b);
  }
@@ -178,6 +218,7 @@ async function choose(i){
  if(!demo&&!token)return setup();
  try{await loadApps()}catch(e){return report(e)}
  $('#heading').textContent=i==null?'Приложения':'Ярлык '+(i+1);
+ editColors(i==null?null:apps.find(a=>a.id===slots[i]));
  $('#list').replaceChildren();
  for(const a of i==null?apps:[{id:null,title:'Убрать ярлык'},...apps]){
   const b=document.createElement('button');b.textContent=a.title;
@@ -188,6 +229,7 @@ async function choose(i){
   };$('#list').append(b);
  }
  picker.showModal();
+ picker.scrollTop=0;
 }
 $('#library').onclick=()=>choose(null);
 let pending,queue=Promise.resolve(),edited=false;

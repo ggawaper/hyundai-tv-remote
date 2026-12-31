@@ -62,14 +62,7 @@ output{position:fixed;bottom:8%;left:50%;transform:translateX(-50%);width:max-co
   height:clamp(60px,10dvh,96px);border-radius:20px;
   padding:0 10px;font-size:clamp(14px,1.4vw,18px);
  }
- #apps [data-initial]::before{
-  content:attr(data-initial);display:inline-grid;place-items:center;
-  vertical-align:middle;margin-right:10px;width:2.3em;height:2.3em;
-  border-radius:32%;background:#c9d6e8;color:#23334a;font-weight:750;
- }
- #apps button:nth-child(2)::before{background:#9eead5;color:#174138}
- #apps button:nth-child(3)::before{background:#ffbbab;color:#732920}
- #apps button:nth-child(4)::before{background:#c8baff;color:#3f3076}
+
  #apps .empty{font-size:30px}
  #pad,.full #pad{width:min(100%,57dvh,490px);margin:auto}
  #pad svg{width:38px;height:38px}
@@ -91,7 +84,7 @@ output{position:fixed;bottom:8%;left:50%;transform:translateX(-50%);width:max-co
  dialog input{font-size:19px}
 }
 @media (min-width:680px) and (min-height:500px) and (max-width:920px){
- #apps [data-initial]::before{display:none}
+
  #device{font-size:18px;gap:8px}
  small{font-size:12px}
 }
@@ -233,3 +226,12 @@ output{pointer-events:none}
  nav button{font-size:12px}
 }
 @media(min-height:660px){#surface{justify-content:flex-end;padding-bottom:clamp(12px,4dvh,38px)}#surface span{background:#1c2226d9}}
+
+#apps button:active{filter:brightness(.8);transform:scale(.97)}
+#colors{display:block;clear:both}
+#sample{padding:21px 12px;border-radius:17px;font-size:18px;text-align:center;font-weight:650;overflow-wrap:anywhere}
+.colorFields{display:flex;gap:12px;margin:12px 0}
+.colorFields label,.colorFields button{flex:1;font-size:15px}
+.colorFields input{padding:4px;height:52px;cursor:pointer}
+#contrast{color:#ffcb90;font-size:14px}
+#colors h3{margin:24px 0 0;font-size:16px}

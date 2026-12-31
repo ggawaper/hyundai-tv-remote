@@ -55,7 +55,14 @@
 <dialog id="settings"><button class="close" aria-label="Закрыть">×</button><h2>Подключение</h2>
 <p id="guide"></p><form id="connect"><input id="address" required autocomplete="off" aria-label="Адрес или код с ТВ"><button class="primary" id="go">Подключить</button></form>
 <p id="notice"></p><button id="demo">Демо без телевизора</button><button id="forget" hidden>Забыть телевизор</button></dialog>
-<dialog id="picker"><button class="close" aria-label="Закрыть">×</button><h2 id="heading">Приложения</h2><div id="list"></div></dialog>
+<dialog id="picker"><button class="close" aria-label="Закрыть">×</button><h2 id="heading">Приложения</h2>
+<section id="colors" hidden>
+ <div id="sample"></div>
+ <div class="colorFields"><label>Фон кнопки<input id="fill" type="color"></label><label>Название<input id="ink" type="color"></label></div>
+ <small id="contrast" hidden>Название может быть трудно прочитать</small>
+ <div class="colorFields"><button id="resetColors">Автоцвета</button><button class="primary" id="saveColors">Сохранить</button></div>
+ <h3>Заменить приложение</h3>
+</section><div id="list"></div></dialog>
 <dialog id="typing"><button class="close" aria-label="Закрыть">×</button><h2>Клавиатура</h2>
 <p>Текст заменяет содержимое активного поля на ТВ. Ввод паролей недоступен.</p>
 <form id="send"><input type="text" id="entry" autocomplete="off" maxlength="4000" placeholder="Текст для ТВ" enterkeyhint="send"><button class="primary">Готово</button></form></dialog>
