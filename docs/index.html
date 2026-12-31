@@ -9,8 +9,23 @@
 <header><button id="device"><i></i><span>Hyundai<small id="status">Подключить ТВ</small></span>⌄</button>
 <div class="tools"><button id="keyboard" aria-label="Клавиатура" data-icon="keyboard"></button>
 <button id="power" data-key="POWER" aria-label="Питание"></button></div></header>
-<nav><button id="smart" aria-pressed="true">Smart</button><button id="full" aria-pressed="false">Полный</button></nav>
+<nav><button id="smart" aria-pressed="true">Smart</button><button id="full" aria-pressed="false">Полный</button><button id="mouse" aria-pressed="false">Курсор</button></nav>
 <section id="apps"></section>
+<div id="pointerPanel">
+ <div id="surface" aria-label="Тачпад для браузера">
+  <div id="aim"></div>
+  <strong>Двигайте одним пальцем</strong>
+  <span>Касание — клик · Два пальца — прокрутка</span>
+  <span>Удерживайте и ведите, чтобы перетащить</span>
+ </div>
+ <div class="mouseKeys">
+  <button data-key="BACK" aria-label="Назад"></button>
+  <button id="clickAt">Клик</button>
+  <button id="centerAt" aria-label="Вернуть курсор в центр" data-icon="center"></button>
+  <button id="pageUp" aria-label="Прокрутить вверх" data-icon="UP"></button>
+  <button id="pageDown" aria-label="Прокрутить вниз" data-icon="DOWN"></button>
+ </div>
+</div>
 <div id="pad">
 <button data-key="UP" aria-label="Вверх"></button><button data-key="LEFT" aria-label="Влево"></button>
 <button data-key="ENTER">OK</button><button data-key="RIGHT" aria-label="Вправо"></button><button data-key="DOWN" aria-label="Вниз"></button>

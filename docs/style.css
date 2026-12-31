@@ -199,3 +199,37 @@ main{touch-action:manipulation}
 body:not(.full) #numbers,body:not(.full) #functions{display:none}
 
 output{pointer-events:none}
+
+#pointerPanel,.mouse .controls{display:none}
+.mouse #pointerPanel{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;min-width:0;min-height:0;flex:1}
+#surface{touch-action:none;position:relative;overflow:hidden;border:1px solid #ffffff21;border-radius:26px;
+ background:radial-gradient(#91a7bb26 1px,transparent 1.2px) center/18px 18px,#1c2226;
+ color:var(--dim);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:7px;
+ font-size:clamp(12px,1.4vw,16px);-webkit-touch-callout:none}
+#surface strong{color:var(--text);font-size:1.15em}
+#surface.dragging{border-color:var(--accent)}
+#aim{position:absolute;width:14px;height:14px;border:2px solid #13251f;border-radius:50%;background:var(--accent);box-shadow:0 0 0 6px #94f3cf25;transform:translate(-50%,-50%);pointer-events:none}
+.mouseKeys{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr 1fr;gap:7px}
+.mouseKeys button{height:clamp(42px,8dvh,76px);border-radius:16px}
+#clickAt{background:var(--accent);color:var(--ink)}
+@media(min-width:680px) and (min-height:500px){
+ nav{width:min(40vw,420px)}
+ .mouse #pointerPanel{grid-area:3/2;height:min(100%,55dvh,500px)}
+ .mouse #pad{grid-area:3/1}
+}
+@media(min-width:680px) and (orientation:portrait){
+ .mouse main{grid-template-rows:auto auto 1fr 1fr}
+ .mouse #pointerPanel{grid-area:4/1;height:100%}
+ .mouse #pad{width:min(100%,33dvh)}
+}
+@media(max-width:679px) and (orientation:portrait){
+ .mouse #pad{order:1;width:min(64%,31dvh)}
+ .mouse #pointerPanel{min-height:110px}
+ #surface span{font-size:11px}
+}
+@media(max-height:499px) and (orientation:landscape){
+ .mouse #pointerPanel{grid-area:3/2/6/3;gap:5px}
+ #surface span{display:none}
+ nav button{font-size:12px}
+}
+@media(min-height:660px){#surface{justify-content:flex-end;padding-bottom:clamp(12px,4dvh,38px)}#surface span{background:#1c2226d9}}
