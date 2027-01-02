@@ -27,10 +27,38 @@ function state(ok){
  $('#status').textContent=demo?'Демо':ok?'Подключено · Wi-Fi':token?'Нет связи':'Подключить ТВ';
  $('#forget').hidden=!token;
 }
+function localIP(ip){
+ return typeof ip==='string'&&/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)&&/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)&&ip.split('.').every(s=>+s<=255&&String(+s)===s);
+}
+function tvList(){
+ try{return Object.entries(JSON.parse(localStorage.televisions||'{}')).filter(([ip,name])=>localIP(ip)&&typeof name==='string')}catch{return []}
+}
+function saveTV(ip,title){
+ const rows=new Map(tvList());
+ if(title===null)rows.delete(ip);else rows.set(ip,title.trim().slice(0,40)||ip);
+ localStorage.televisions=JSON.stringify(Object.fromEntries(rows));
+}
+function drawTVs(){
+ const panel=$('#savedTVs');panel.replaceChildren();
+ const rows=tvList();
+ if(!rows.length)return;
+ const head=document.createElement('h3');head.textContent='Мои ТВ';panel.append(head);
+ for(const [ip,name] of rows){
+  const row=document.createElement('div');row.style.display='flex';
+  const open=document.createElement('button');open.style.flex='1';open.textContent=(location.hostname===ip?'✓ ':'')+name;
+  open.onclick=()=>location.hostname===ip?settings.close():location.assign('http://'+ip+':8787/');
+  const edit=document.createElement('button');edit.textContent='✎';edit.setAttribute('aria-label','Переименовать '+name);
+  edit.onclick=()=>{const title=prompt('Название ТВ · '+ip,name);if(title!==null){saveTV(ip,title);drawTVs()}};
+  const del=document.createElement('button');del.textContent='×';del.setAttribute('aria-label','Убрать '+name);
+  del.onclick=()=>{if(confirm('Убрать '+name+' из списка?')){saveTV(ip,null);drawTVs()}};
+  row.append(open,edit,del);panel.append(row);
+ }
+}
 function setup(){
- $('#guide').textContent=local?'Откройте «ТВ Пульт · Приёмник» на ТВ и введите код с экрана.':'Подключитесь к одной сети Wi-Fi с ТВ. Откройте «ТВ Пульт · Приёмник» версии 0.7 или новее на телевизоре, включите Wi-Fi пульт и введите адрес с экрана.';
+ drawTVs();
+ $('#guide').textContent=local?'Введите одноразовый код с экрана ТВ или из окна моста на ПК.':'Введите IP приёмника Android TV или ПК с запущенным мостом для Samsung, LG, VIDAA, Apple TV, Яндекс ТВ и Салют ТВ.';
  $('#notice').textContent=local?'В Safari добавьте эту страницу на экран «Домой». При первом запуске с иконки может понадобиться код.':'Откроется локальная страница ТВ по HTTP. Используйте только доверенную домашнюю сеть.';
- address.placeholder=local?'8 цифр с ТВ':'192.168.0.…';
+ address.placeholder=local?'8 цифр с ТВ или ПК':'192.168.0.…';
  address.inputMode=local?'numeric':'decimal';
  address.value=local?'':localStorage.tv||'';
  $('#go').textContent=local?'Подключить':'Открыть пульт';
@@ -39,6 +67,7 @@ function setup(){
 async function request(op,data={}){
  if(demo && op!=='pair'){
   if(op==='pointer')return {};
+  if(op==='inputs')return {inputs:['ТВ · Каналы','HDMI 1','HDMI 2','HDMI 3','AV'].map(title=>({id:title,title}))};
   if(op==='apps')return {apps:['YouTube','Кинопоиск','VK Видео','Wink','Смотрим','Иви'].map(title=>({id:title,title}))};
   if(op==='focus')return {field:1};
   toast('Демо · '+(data.key||data.id||data.text||'Готово'));return {};
@@ -61,9 +90,15 @@ function forget(){
 }
 function report(e){toast(e.message)}
 async function loadApps(){
- apps=(await request('apps')).apps;
+ const result=await request('apps');
+ apps=result.apps;
+ $('#device span').firstChild.nodeValue=result.bridge||'ТВ Пульт';
+ $('#keyboard').hidden=$('#mouse').hidden=!!result.bridge;
+ $('#apps').hidden=$('#library').hidden=!!result.bridge&&!apps.length;
  const saved=demo?null:localStorage.slots;
- slots=saved?JSON.parse(saved):apps.slice(0,4).map(a=>a.id);
+ const defaults=apps.slice(0,4).map(a=>a.id);
+ slots=saved?JSON.parse(saved):defaults;
+ if(result.bridge&&!slots.some(id=>apps.some(a=>a.id===id)))slots=defaults;
  render();state(true);
 }
 $('#connect').onsubmit=async e=>{
@@ -71,14 +106,26 @@ $('#connect').onsubmit=async e=>{
  if(!local){
   const ip=address.value.trim().replace(/^http:\/\//,'').replace(/(:8787)?\/?$/,'');
   if(!/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)||!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)||ip.split('.').some(s=>+s>255||String(+s)!==s))return toast('Введите локальный IPv4-адрес телевизора');
+  if(!tvList().some(([host])=>host===ip))saveTV(ip,ip);
   localStorage.tv=ip;location.assign('http://'+ip+':8787/');return;
  }
  try{
   if(!/^\d{8}$/.test(address.value))return toast('Нужно 8 цифр');
   token=(await request('pair',{pin:address.value})).token;
+  if(localIP(location.hostname)&&!tvList().some(([ip])=>ip===location.hostname))saveTV(location.hostname,location.hostname);
   localStorage.token=token;demo=false;await loadApps();settings.close();
  }catch(e){report(e)}
 };
+if(local){
+ const add=document.createElement('button');add.textContent='Добавить ТВ по IP';
+ add.onclick=()=>{
+  const ip=prompt('IPv4 приёмника или ПК')?.trim();if(!ip)return;
+  if(!localIP(ip))return toast('Нужен адрес в домашней сети');
+  const name=prompt('Название ТВ',ip);if(name==null)return;
+  saveTV(ip,name);drawTVs();
+ };
+ $('#notice').after(add);
+}
 $('#device').onclick=setup;$('#forget').onclick=forget;
 $('#demo').onclick=()=>{demo=true;settings.close();loadApps().catch(report)};
 for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close();
@@ -147,8 +194,44 @@ function command(op,data){
   }
  }).catch(report);
 }
+const sources=$('#sources'),sourceList=$('#sourceList'),sourceStatus=$('#sourceStatus');
+let inputRequest=0;
+sources.onclose=()=>{inputRequest++};
+$('#tvInputs').onclick=()=>{sources.close();command('key',{key:'INPUT_HUB'})};
+async function chooseInput(){
+ if(!demo&&!token)return setup();
+ if(keys.open)keys.close();
+ const serial=++inputRequest;
+ sourceList.replaceChildren();
+ sourceStatus.textContent='Загрузка входов…';
+ sources.showModal();
+ try{
+  const {inputs}=await request('inputs');
+  if(serial!==inputRequest||!sources.open)return;
+  for(const item of inputs||[]){
+   if(!item.id||!item.title)continue;
+   const b=document.createElement('button');
+   b.textContent=item.title;
+   b.onclick=async()=>{
+    sourceList.inert=true;
+    sourceStatus.textContent='Переключение…';
+    try{
+     await request('input',{id:item.id});
+     if(serial===inputRequest)sources.close();
+    }catch(e){if(serial===inputRequest)sourceStatus.textContent=e.message}
+    finally{if(serial===inputRequest)sourceList.inert=false}
+   };
+   sourceList.append(b);
+  }
+  sourceList.inert=false;
+  sourceStatus.textContent=sourceList.childElementCount?'Выберите вход':'Список недоступен. Используйте меню телевизора.';
+ }catch(e){
+  if(serial===inputRequest)sourceStatus.textContent='Нет списка входов. Проверьте обновление приёмника или откройте меню ТВ.';
+ }
+}
 for(const b of document.querySelectorAll('[data-key]')){
  const key=b.dataset.key,press=(ms=0)=>{
+  if(key==='INPUT_HUB')return chooseInput();
   if(document.body.classList.contains('mouse')&&b.closest('#pad')){
    if(key==='ENTER')return point('click');
    const step=ms===0 ? .004 : Math.min(.022,.005+ms/50000);

@@ -6,7 +6,7 @@
 <link rel="icon" href="192.png"><link rel="stylesheet" href="style.css">
 <title>ТВ Пульт</title></head>
 <body><main>
-<header><button id="device"><i></i><span>Hyundai<small id="status">Подключить ТВ</small></span>⌄</button>
+<header><button id="device"><i></i><span>ТВ Пульт<small id="status">Подключить ТВ</small></span>⌄</button>
 <div class="tools"><button id="keyboard" aria-label="Клавиатура" data-icon="keyboard"></button>
 <button id="power" data-key="POWER" aria-label="Питание"></button></div></header>
 <nav><button id="smart" aria-pressed="true">Smart</button><button id="full" aria-pressed="false">Полный</button><button id="mouse" aria-pressed="false">Курсор</button></nav>
@@ -48,12 +48,15 @@
 <button data-key="RED" aria-label="Красная"></button><button data-key="GREEN" aria-label="Зелёная"></button><button data-key="YELLOW" aria-label="Жёлтая"></button><button data-key="BLUE" aria-label="Синяя"></button>
 </section>
 </main>
+<dialog id="sources"><button class="close" aria-label="Закрыть">×</button><h2>Источник сигнала</h2>
+<p id="sourceStatus"></p><div id="sourceList"></div>
+<button id="tvInputs">Открыть меню на ТВ</button></dialog>
 <dialog id="keys"><button class="close" aria-label="Закрыть">×</button><h2>Кнопки ТВ</h2></dialog>
 <dialog id="pairing"><button class="close" aria-label="Закрыть">×</button><h2>Кнопки Android TV</h2>
 <p id="pairInfo"></p><form id="pairForm"><input id="pairCode" aria-label="Код Android TV" autocapitalize="characters" maxlength="6" autocomplete="off" placeholder="6 символов с экрана ТВ" required pattern="[0-9a-fA-F]{6}"><button class="primary">Подтвердить</button></form>
 <button id="pairStart" class="primary">Показать код на ТВ</button></dialog>
 <dialog id="settings"><button class="close" aria-label="Закрыть">×</button><h2>Подключение</h2>
-<p id="guide"></p><form id="connect"><input id="address" required autocomplete="off" aria-label="Адрес или код с ТВ"><button class="primary" id="go">Подключить</button></form>
+<div id="savedTVs"></div><p id="guide"></p><form id="connect"><input id="address" required autocomplete="off" aria-label="Адрес или код с ТВ"><button class="primary" id="go">Подключить</button></form>
 <p id="notice"></p><button id="demo">Демо без телевизора</button><button id="forget" hidden>Забыть телевизор</button></dialog>
 <dialog id="picker"><button class="close" aria-label="Закрыть">×</button><h2 id="heading">Приложения</h2>
 <section id="colors" hidden>
